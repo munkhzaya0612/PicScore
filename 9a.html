@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<meta name="theme-color" content="#f2f5ee">
+	<title>PicScore — Make a little world</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com">
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap" rel="stylesheet">
+	<style>
+		:root {
+			color-scheme: light;
+			--ink: #20352c;
+			--muted: #78847b;
+			--paper: #f2f5ee;
+			--white: #fffefa;
+			--line: #dce3d8;
+			--green: #277653;
+			--green-dark: #1d5e41;
+			--lime: #d9ef74;
+			--coral: #ff775e;
+			--blue: #a9d8e9;
+			--serif: 'Fraunces', Georgia, serif;
+			--sans: 'DM Sans', sans-serif;
+			--mono: 'DM Mono', monospace;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			color: var(--ink);
+			background-color: var(--paper);
+			background-image: radial-gradient(#cfd9cc 0.65px, transparent 0.65px);
+			background-size: 15px 15px;
+			font-family: var(--sans);
+			min-height: 100vh;
+		}
+		button, input { font: inherit; }
+		button { color: inherit; }
+		.shell { max-width: 1440px; padding: 0 42px 44px; margin: 0 auto; }
+		.topbar {
+			height: 74px;
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			border-bottom: 1px solid var(--line);
+		}
+		.brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: 0; }
+		.brand-mark { width: 29px; height: 29px; display: grid; place-items: center; background: var(--lime); border-radius: 9px; }
+		.brand-mark svg { width: 17px; height: 17px; }
+		.top-note { color: var(--muted); font: 11px var(--mono); letter-spacing: 0; text-transform: uppercase; }
+		.workspace { max-width: 1190px; margin: 36px auto 0; }
+		.intro { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-bottom: 22px; }
+		.eyebrow { color: var(--green); font: 11px var(--mono); letter-spacing: 0; text-transform: uppercase; display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+		.eyebrow::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--coral); }
+		h1 { margin: 0; font: 500 36px/1.1 var(--serif); letter-spacing: 0; }
+		.subtitle { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+		.round-count { white-space: nowrap; border: 1px solid var(--line); background: var(--white); padding: 10px 13px; border-radius: 8px; color: var(--muted); font: 11px var(--mono); }
+		.round-count strong { color: var(--ink); font-weight: 500; }
+		.layout { display: grid; grid-template-columns: minmax(0, 1fr) 292px; gap: 18px; align-items: start; }
+		.workbench { min-width: 0; }
+		.challenge {
+			display: flex; align-items: center; gap: 15px; padding: 15px 18px; margin-bottom: 12px;
+			border: 1px solid #d5e2c6; border-radius: 9px; background: #e8f0db;
+		}
+		.challenge-icon { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; background: var(--lime); font-size: 21px; }
+		.challenge-copy { min-width: 0; }
+		.challenge-label { font: 10px var(--mono); color: var(--green); text-transform: uppercase; margin-bottom: 3px; }
+		.challenge-copy strong { font-size: 14px; font-weight: 600; }
+		.challenge-copy p { margin: 3px 0 0; color: #647568; font-size: 12px; line-height: 1.4; }
+		.board { overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--white); box-shadow: 0 4px 16px #3143320a; }
+		.toolbar { min-height: 52px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid #e8ece5; }
+		.tool-group { display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1 1 auto; }
+		.tool-button { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #77837a; cursor: pointer; }
+		.tool-button:hover { background: #f1f4ef; color: var(--ink); }
+		.tool-button.active { color: var(--green); background: #e7f0e5; border-color: #d4e5d1; }
+		.tool-button svg { width: 17px; height: 17px; }
+		.tool-divider { height: 22px; width: 1px; margin: 0 3px; background: var(--line); }
+		.swatches { display: flex; align-items: center; gap: 7px; min-width: 0; max-width: min(305px, 36vw); flex: 1 1 305px; overflow-x: auto; scrollbar-width: none; }
+		.swatches::-webkit-scrollbar { display: none; }
+		.swatch { width: 19px; height: 19px; flex: 0 0 auto; border: 2px solid var(--white); border-radius: 50%; outline: 1px solid transparent; cursor: pointer; padding: 0; }
+		.swatch.selected { outline-color: var(--ink); }
+		.swatch[data-color] { background: var(--swatch-color); }
+		.add-color-button { flex: 0 0 auto; height: 27px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--white); color: var(--green-dark); cursor: pointer; font: 10px var(--sans); white-space: nowrap; }
+		.add-color-button:hover { background: #edf4e9; }
+		.add-color-button svg { width: 13px; height: 13px; }
+		#custom-color { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+		#undo-button:disabled { opacity: .4; cursor: default; }
+		.size-control { display: flex; align-items: center; gap: 7px; color: var(--muted); }
+		.size-control input { width: 69px; accent-color: var(--green); }
+		.size-value { width: 19px; color: var(--muted); font: 10px var(--mono); text-align: right; }
+		.canvas-wrap { position: relative; width: 100%; aspect-ratio: 960 / 540; background: #fffefa; touch-action: none; }
+		#drawing-canvas { display: block; width: 100%; height: 100%; cursor: crosshair; }
+		.canvas-hint { position: absolute; pointer-events: none; inset: 0; display: grid; place-items: center; color: #b6c0b6; text-align: center; transition: opacity .2s; }
+		.canvas-hint.hidden { opacity: 0; }
+		.hint-inner { display: grid; justify-items: center; gap: 8px; }
+		.hint-inner svg { width: 30px; height: 30px; stroke-width: 1.2; }
+		.hint-inner span { font-size: 12px; }
+		.hint-inner small { font: 10px var(--mono); color: #c4ccc3; }
+		.board-footer { min-height: 47px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 13px; border-top: 1px solid #e8ece5; }
+		.footer-meta { color: var(--muted); font: 10px var(--mono); }
+		.footer-actions { display: flex; align-items: center; gap: 8px; }
+		.quiet-button, .submit-button { min-height: 32px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 11px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; transition: background .15s, transform .15s; }
+		.quiet-button { background: var(--white); }
+		.quiet-button:hover { background: #f1f4ef; }
+		.submit-button { padding: 0 14px; border-color: var(--green); background: var(--green); color: white; }
+		.submit-button:hover { background: var(--green-dark); transform: translateY(-1px); }
+		.quiet-button svg, .submit-button svg { width: 14px; height: 14px; }
+		#image-upload { display: none; }
+		.side-panel { display: grid; gap: 12px; }
+		.score-card, .rubric-card, .upload-card { overflow: hidden; border: 1px solid var(--line); border-radius: 9px; background: var(--white); }
+		.score-top { padding: 17px 17px 15px; border-bottom: 1px solid #e8ece5; }
+		.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+		.panel-heading h2 { margin: 0; font-size: 12px; font-weight: 700; }
+		.live-tag { padding: 4px 6px; background: #edf4e9; border-radius: 4px; color: var(--green); font: 9px var(--mono); text-transform: uppercase; }
+		.score-display { display: flex; align-items: baseline; gap: 5px; margin-top: 18px; }
+		.score-number { font: 500 52px/.95 var(--serif); }
+		.score-denom { color: var(--muted); font: 12px var(--mono); }
+		.score-caption { margin: 7px 0 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+		.score-breakdown { padding: 13px 17px 16px; display: grid; gap: 12px; }
+		.score-row { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px; row-gap: 6px; }
+		.score-label { font-size: 10px; font-weight: 600; }
+		.score-value { color: var(--muted); font: 9px var(--mono); }
+		.score-track { grid-column: 1 / -1; height: 4px; overflow: hidden; background: #edf0ea; border-radius: 4px; }
+		.score-fill { display: block; width: 0; height: 100%; background: var(--green); border-radius: inherit; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+		.score-row:nth-child(2) .score-fill { background: #e5b846; }
+		.score-row:nth-child(3) .score-fill { background: var(--coral); }
+		.score-row:nth-child(4) .score-fill { background: #5da6c4; }
+		.rubric-card { padding: 15px 16px; }
+		.rubric-card .panel-heading { margin-bottom: 12px; }
+		.rubric-item { display: flex; align-items: flex-start; gap: 9px; padding: 9px 0; border-top: 1px solid #edf0ea; }
+		.rubric-dot { width: 7px; height: 7px; flex: 0 0 auto; margin-top: 4px; border-radius: 50%; background: var(--lime); }
+		.rubric-item:nth-of-type(3) .rubric-dot { background: var(--coral); }
+		.rubric-item:nth-of-type(4) .rubric-dot { background: var(--blue); }
+		.rubric-item strong { display: block; margin-bottom: 2px; font-size: 10px; }
+		.rubric-item span { display: block; color: var(--muted); font-size: 9px; line-height: 1.45; }
+		.upload-card { padding: 13px 14px; background: #e6f0ed; border-color: #d1e2db; }
+		.upload-card p { margin: 6px 0 10px; color: #62776d; font-size: 10px; line-height: 1.5; }
+		.upload-link { width: 100%; min-height: 31px; border: 1px solid #c6d9d0; border-radius: 5px; background: #f8fcf8; color: var(--green-dark); font-size: 10px; font-weight: 600; cursor: pointer; }
+		.upload-link:hover { background: #fff; }
+		.result-note { display: none; margin-top: 12px; padding: 10px 11px; border: 1px solid #d6e5ca; border-radius: 6px; background: #eff5e8; color: #526553; font-size: 10px; line-height: 1.5; animation: appear .35s ease both; }
+		.result-note.visible { display: block; }
+		.result-note strong { color: var(--green-dark); }
+		@keyframes appear { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+		@media (max-width: 850px) {
+			.shell { padding: 0 22px 30px; }
+			.workspace { margin-top: 27px; }
+			.layout { grid-template-columns: minmax(0, 1fr) 260px; gap: 13px; }
+			h1 { font-size: 32px; }
+			.toolbar { padding: 0 9px; }
+			.size-control input { width: 48px; }
+		}
+		@media (max-width: 680px) {
+			.shell { padding: 0 14px 28px; }
+			.topbar { height: 60px; }
+			.top-note { font-size: 9px; }
+			.workspace { margin-top: 23px; }
+			.intro { align-items: flex-start; margin-bottom: 17px; }
+			h1 { font-size: 30px; }
+			.subtitle { max-width: 245px; font-size: 12px; line-height: 1.5; }
+			.round-count { padding: 8px; font-size: 9px; }
+			.layout { grid-template-columns: 1fr; }
+			.challenge { padding: 12px; gap: 11px; }
+			.challenge-icon { width: 35px; height: 35px; }
+			.challenge-copy strong { font-size: 12px; }
+			.challenge-copy p { font-size: 10px; }
+			.toolbar { min-height: 47px; gap: 6px; }
+			.tool-group { gap: 3px; }
+			.tool-button { width: 29px; height: 29px; }
+			.swatches { max-width: 44vw; gap: 5px; }
+			.swatch { width: 16px; height: 16px; }
+			.custom-color-control { width: 16px; height: 16px; }
+			.size-control { gap: 4px; }
+			.size-control input { width: 41px; }
+			.board-footer { padding: 7px 9px; }
+			.footer-meta { font-size: 9px; }
+			.quiet-button, .submit-button { min-height: 31px; padding: 0 9px; font-size: 10px; }
+			.side-panel { grid-template-columns: 1fr 1fr; align-items: start; }
+			.score-card { grid-row: span 2; }
+			.score-top { padding: 13px; }
+			.score-number { font-size: 44px; }
+			.score-breakdown { padding: 12px 13px; gap: 10px; }
+			.rubric-card { padding: 12px; }
+			.rubric-card .panel-heading { margin-bottom: 8px; }
+			.rubric-item { gap: 7px; padding: 7px 0; }
+			.upload-card { padding: 12px; }
+			.upload-card p { font-size: 9px; }
+		}
+		@media (max-width: 390px) {
+			.top-note { display: none; }
+			.round-count { max-width: 91px; white-space: normal; text-align: center; line-height: 1.5; }
+			.tool-button { width: 26px; }
+			.size-control input { width: 31px; }
+			.size-value { display: none; }
+			.footer-meta { max-width: 84px; line-height: 1.4; }
+			.side-panel { grid-template-columns: 1fr; }
+			.score-card { grid-row: auto; }
+		}
+		@media (orientation: landscape) and (max-height: 520px) {
+			.shell { padding: 0 14px 18px; }
+			.topbar { height: 48px; }
+			.workspace { margin-top: 12px; }
+			.intro { align-items: center; margin-bottom: 10px; }
+			h1 { font-size: 26px; }
+			.eyebrow { margin-bottom: 5px; }
+			.subtitle { margin-top: 4px; font-size: 11px; }
+			.round-count { padding: 6px 9px; }
+			.layout { grid-template-columns: minmax(0, 1fr) 220px; gap: 10px; }
+			.challenge { gap: 9px; padding: 8px 11px; margin-bottom: 8px; }
+			.challenge-icon { width: 30px; height: 30px; font-size: 17px; }
+			.challenge-label { font-size: 9px; }
+			.challenge-copy strong { font-size: 11px; }
+			.challenge-copy p { font-size: 9px; }
+			.toolbar { min-height: 40px; gap: 4px; padding: 0 6px; }
+			.tool-group { gap: 2px; }
+			.tool-button { width: 25px; height: 27px; }
+			.swatches { max-width: min(230px, 38vw); gap: 4px; }
+			.swatch { width: 15px; height: 15px; }
+			.custom-color-control { width: 15px; height: 15px; }
+			.size-control { gap: 3px; }
+			.size-control input { width: 35px; }
+			.size-value { display: none; }
+			.board-footer { min-height: 41px; padding: 6px 8px; }
+			.footer-meta { font-size: 9px; }
+			.quiet-button, .submit-button { min-height: 29px; padding: 0 8px; font-size: 10px; }
+			.side-panel { grid-template-columns: 1fr; gap: 8px; }
+			.score-top { padding: 11px 12px; }
+			.score-display { margin-top: 9px; }
+			.score-number { font-size: 38px; }
+			.score-caption { font-size: 10px; }
+			.score-breakdown { padding: 9px 12px 11px; gap: 8px; }
+			.rubric-card { padding: 10px 12px; }
+			.rubric-card .panel-heading { margin-bottom: 6px; }
+			.rubric-item { padding: 5px 0; }
+			.upload-card { padding: 10px 12px; }
+			.upload-card p { margin: 4px 0 7px; }
+		}
+		@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+	</style>
+</head>
+<body>
+	<div class="shell">
+		<header class="topbar">
+			<a class="brand" href="#" aria-label="PicScore home" style="color:inherit;text-decoration:none">
+				<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 17.5 10 5l3.2 6.4 2.2-3.8L21 19H4"/><path d="m4 17.5 5.3-5.3 4.2 3.4"/></svg></span>
+				PicScore
+			</a>
+			<span class="top-note">A tiny art challenge, just for you</span>
+		</header>
+
+		<main class="workspace">
+			<div class="intro">
+				<div>
+					<div class="eyebrow">Today's drawing prompt</div>
+					<h1>Make a little world.</h1>
+					<p class="subtitle">A blank page, a small idea, and your own way of seeing it.</p>
+				</div>
+				<div class="round-count"><strong>01</strong> &nbsp; / &nbsp; 01</div>
+			</div>
+
+			<div class="layout">
+				<section class="workbench" aria-label="Drawing workspace">
+					<div class="challenge">
+						<div class="challenge-icon" aria-hidden="true">🌱</div>
+						<div class="challenge-copy">
+							<div class="challenge-label">The challenge</div>
+							<strong>Draw a tiny island with a home and something growing.</strong>
+							<p>There are no wrong answers. Make it yours.</p>
+						</div>
+					</div>
+
+					<div class="board">
+						<div class="toolbar" role="toolbar" aria-label="Drawing tools">
+							<div class="tool-group">
+								<button class="tool-button active" id="pen-tool" type="button" title="Pen" aria-label="Pen" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5L8 21l-5 1 1-5L14 5Z"/><path d="m12 7 5 5"/></svg></button>
+								<button class="tool-button" id="eraser-tool" type="button" title="Eraser" aria-label="Eraser" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4-4a2 2 0 0 1 0-3l9-9a2 2 0 0 1 3 0l6 6a2 2 0 0 1 0 3l-7 7H7Z"/><path d="m17 21 4-4M7 14l6 6"/></svg></button>
+								<button class="tool-button" id="fill-tool" type="button" title="Fill area" aria-label="Fill area" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m4 14 8-8 7 7-8 8H5l-1-7Z"/><path d="m9 9 7 7M14 4l2-2 5 5-2 2"/><path d="M19 18c0 1.1-.9 2-2 2s-2-.9-2-2 2-3 2-3 2 1.9 2 3Z"/></svg></button>
+								<span class="tool-divider" aria-hidden="true"></span>
+								<div class="swatches" id="swatches" role="group" aria-label="Brush color">
+									<button class="swatch selected" type="button" data-color="#20352c" style="--swatch-color:#20352c" aria-label="Dark green" title="Dark green" aria-pressed="true"></button>
+									<button class="swatch" type="button" data-color="#277653" style="--swatch-color:#277653" aria-label="Leaf green" title="Leaf green" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#8cbf66" style="--swatch-color:#8cbf66" aria-label="Grass green" title="Grass green" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#b9d985" style="--swatch-color:#b9d985" aria-label="Light green" title="Light green" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#ff775e" style="--swatch-color:#ff775e" aria-label="Coral" title="Coral" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#e49ab4" style="--swatch-color:#e49ab4" aria-label="Pink" title="Pink" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#e8b646" style="--swatch-color:#e8b646" aria-label="Sunshine yellow" title="Sunshine yellow" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#f3d87a" style="--swatch-color:#f3d87a" aria-label="Light yellow" title="Light yellow" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#4d91c6" style="--swatch-color:#4d91c6" aria-label="Sky blue" title="Sky blue" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#8bc4db" style="--swatch-color:#8bc4db" aria-label="Light blue" title="Light blue" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#bd7caf" style="--swatch-color:#bd7caf" aria-label="Lilac" title="Lilac" aria-pressed="false"></button>
+									<button class="swatch" type="button" data-color="#8c6651" style="--swatch-color:#8c6651" aria-label="Brown" title="Brown" aria-pressed="false"></button>
+								</div>
+								<button class="add-color-button" id="add-color-button" type="button" title="Choose and add a new color"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg><span class="add-color-label">Add color</span></button>
+								<input id="custom-color" type="color" value="#d57645" aria-label="Choose a new color">
+							</div>
+							<label class="size-control" title="Brush size">
+								<svg width="14" height="14" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="3" fill="currentColor"/></svg>
+								<input id="brush-size" type="range" min="2" max="28" value="7" aria-label="Brush size">
+								<span class="size-value" id="size-value">7</span>
+							</label>
+						</div>
+						<div class="canvas-wrap">
+							<canvas id="drawing-canvas" width="960" height="540" aria-label="Drawing canvas"></canvas>
+							<div class="canvas-hint" id="canvas-hint">
+								<div class="hint-inner">
+									<svg viewBox="0 0 32 32" fill="none" stroke="currentColor"><path d="M19 5 27 13 12 28H4l1-8L19 5Z"/><path d="m16 8 8 8"/></svg>
+									<span>Your little world starts here</span>
+									<small>DRAW WITH YOUR MOUSE OR FINGER</small>
+								</div>
+							</div>
+						</div>
+						<div class="board-footer">
+							<span class="footer-meta" id="canvas-status">The page is all yours</span>
+							<div class="footer-actions">
+								<button class="quiet-button" id="undo-button" type="button" title="Undo last action" aria-label="Undo last action" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 1 1 0 14h-2"/></svg><span>Undo</span></button>
+								<button class="quiet-button" id="clear-button" type="button" title="Clear drawing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6"/></svg><span>Clear</span></button>
+								<button class="submit-button" id="submit-button" type="button"><span>Get my score</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></button>
+							</div>
+						</div>
+					</div>
+					<div class="result-note" id="result-note" role="status" aria-live="polite"></div>
+				</section>
+
+				<aside class="side-panel" aria-label="Score and evaluation">
+					<section class="score-card" aria-label="Your score">
+						<div class="score-top">
+							<div class="panel-heading"><h2>Your score</h2><span class="live-tag">Ready when you are</span></div>
+							<div class="score-display"><span class="score-number" id="score-number">--</span><span class="score-denom">/ 100</span></div>
+							<p class="score-caption" id="score-caption">Make your drawing, then send it in to see how it scores.</p>
+						</div>
+						<div class="score-breakdown">
+							<div class="score-row"><span class="score-label">Use of the page</span><span class="score-value" id="coverage-value">--</span><div class="score-track"><span class="score-fill" id="coverage-fill"></span></div></div>
+							<div class="score-row"><span class="score-label">Color play</span><span class="score-value" id="color-value">--</span><div class="score-track"><span class="score-fill" id="color-fill"></span></div></div>
+							<div class="score-row"><span class="score-label">Little details</span><span class="score-value" id="detail-value">--</span><div class="score-track"><span class="score-fill" id="detail-fill"></span></div></div>
+							<div class="score-row"><span class="score-label">Composition</span><span class="score-value" id="composition-value">--</span><div class="score-track"><span class="score-fill" id="composition-fill"></span></div></div>
+						</div>
+					</section>
+
+					<section class="rubric-card">
+						<div class="panel-heading"><h2>What we're looking at</h2></div>
+						<div class="rubric-item"><span class="rubric-dot"></span><div><strong>Use of the page</strong><span>Does your drawing fill the space?</span></div></div>
+						<div class="rubric-item"><span class="rubric-dot"></span><div><strong>Color play</strong><span>How much color made it in?</span></div></div>
+						<div class="rubric-item"><span class="rubric-dot"></span><div><strong>Little details</strong><span>Marks, lines, and tiny touches.</span></div></div>
+						<div class="rubric-item"><span class="rubric-dot"></span><div><strong>Composition</strong><span>How the drawing sits on the page.</span></div></div>
+					</section>
+
+					<section class="upload-card">
+						<div class="panel-heading"><h2>Already drew it?</h2><span aria-hidden="true">↗</span></div>
+						<p>Bring in a picture from your device and we'll score that one instead.</p>
+						<label class="upload-link" for="image-upload" style="display:grid;place-items:center">Upload a drawing</label>
+						<input id="image-upload" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+					</section>
+				</aside>
+			</div>
+		</main>
+	</div>
+	<script>
+		const canvas = document.getElementById('drawing-canvas');
+		const context = canvas.getContext('2d', { willReadFrequently: true });
+		const hint = document.getElementById('canvas-hint');
+		const canvasStatus = document.getElementById('canvas-status');
+		const resultNote = document.getElementById('result-note');
+		const scoreNumber = document.getElementById('score-number');
+		const scoreCaption = document.getElementById('score-caption');
+		const imageUpload = document.getElementById('image-upload');
+		const undoButton = document.getElementById('undo-button');
+		let drawing = false;
+		let hasDrawing = false;
+		let brushColor = '#20352c';
+		let brushSize = 7;
+		let erasing = false;
+		let fillMode = false;
+		let previousPoint = null;
+		const undoStack = [];
+		const maxUndoSteps = 20;
+
+		context.fillStyle = '#fffefa';
+		context.fillRect(0, 0, canvas.width, canvas.height);
+		context.lineCap = 'round';
+		context.lineJoin = 'round';
+
+		function setDrawingState(message) {
+			hasDrawing = true;
+			hint.classList.add('hidden');
+			canvasStatus.textContent = message || 'A little world is taking shape';
+			resultNote.classList.remove('visible');
+		}
+
+		function saveUndoState() {
+			undoStack.push({ image: context.getImageData(0, 0, canvas.width, canvas.height), hasDrawing });
+			if (undoStack.length > maxUndoSteps) undoStack.shift();
+			undoButton.disabled = false;
+		}
+
+		function resetEvaluation() {
+			scoreNumber.textContent = '--';
+			scoreCaption.textContent = 'Make your drawing, then send it in to see how it scores.';
+			document.querySelectorAll('.score-fill').forEach(fill => { fill.style.width = '0%'; });
+			document.querySelectorAll('.score-value').forEach(value => { value.textContent = '--'; });
+			document.querySelector('.live-tag').textContent = 'Ready when you are';
+		}
+
+		function pointFromEvent(event) {
+			const bounds = canvas.getBoundingClientRect();
+			return {
+				x: (event.clientX - bounds.left) * canvas.width / bounds.width,
+				y: (event.clientY - bounds.top) * canvas.height / bounds.height
+			};
+		}
+
+		function fillRegion(point) {
+			const x = Math.floor(point.x);
+			const y = Math.floor(point.y);
+			if (x < 0 || y < 0 || x >= canvas.width || y >= canvas.height) return false;
+
+			const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+			const pixels = imageData.data;
+			const width = canvas.width;
+			const pixelCount = width * canvas.height;
+			const start = y * width + x;
+			const startOffset = start * 4;
+			const target = [pixels[startOffset], pixels[startOffset + 1], pixels[startOffset + 2]];
+			const color = brushColor.slice(1).match(/.{2}/g).map(channel => parseInt(channel, 16));
+			const tolerance = 24;
+			const matchesTarget = pixel => {
+				const offset = pixel * 4;
+				return Math.abs(pixels[offset] - target[0]) <= tolerance &&
+					Math.abs(pixels[offset + 1] - target[1]) <= tolerance &&
+					Math.abs(pixels[offset + 2] - target[2]) <= tolerance;
+			};
+
+			if (color.every((channel, index) => Math.abs(channel - target[index]) <= tolerance)) return false;
+			saveUndoState();
+
+			const visited = new Uint8Array(pixelCount);
+			const queue = new Int32Array(pixelCount);
+			let head = 0;
+			let tail = 0;
+			const visit = pixel => {
+				if (visited[pixel]) return;
+				visited[pixel] = 1;
+				if (matchesTarget(pixel)) queue[tail++] = pixel;
+			};
+			visited[start] = 1;
+			queue[tail++] = start;
+
+			while (head < tail) {
+				const pixel = queue[head++];
+				const offset = pixel * 4;
+				pixels[offset] = color[0];
+				pixels[offset + 1] = color[1];
+				pixels[offset + 2] = color[2];
+				pixels[offset + 3] = 255;
+
+				const column = pixel % width;
+				if (column > 0) visit(pixel - 1);
+				if (column < width - 1) visit(pixel + 1);
+				if (pixel >= width) visit(pixel - width);
+				if (pixel < pixelCount - width) visit(pixel + width);
+			}
+
+			context.putImageData(imageData, 0, 0);
+			setDrawingState('Filled a little space');
+			return true;
+		}
+
+		canvas.addEventListener('pointerdown', event => {
+			event.preventDefault();
+			if (fillMode) {
+				if (!fillRegion(pointFromEvent(event))) canvasStatus.textContent = 'That area already has this color';
+				return;
+			}
+			saveUndoState();
+			drawing = true;
+			canvas.setPointerCapture(event.pointerId);
+			previousPoint = pointFromEvent(event);
+			setDrawingState('A little world is taking shape');
+			context.beginPath();
+			context.arc(previousPoint.x, previousPoint.y, brushSize / 2, 0, Math.PI * 2);
+			context.fillStyle = erasing ? '#fffefa' : brushColor;
+			context.fill();
+		});
+
+		canvas.addEventListener('pointermove', event => {
+			if (!drawing) return;
+			const point = pointFromEvent(event);
+			context.beginPath();
+			context.moveTo(previousPoint.x, previousPoint.y);
+			context.lineTo(point.x, point.y);
+			context.strokeStyle = erasing ? '#fffefa' : brushColor;
+			context.lineWidth = brushSize;
+			context.stroke();
+			previousPoint = point;
+		});
+
+		function stopDrawing() { drawing = false; previousPoint = null; }
+		canvas.addEventListener('pointerup', stopDrawing);
+		canvas.addEventListener('pointercancel', stopDrawing);
+
+		const swatches = document.getElementById('swatches');
+		const customColorInput = document.getElementById('custom-color');
+		const addColorButton = document.getElementById('add-color-button');
+
+		function selectSwatch(button) {
+			brushColor = button.dataset.color;
+			erasing = false;
+			fillMode = false;
+			document.querySelectorAll('.swatch').forEach(swatch => {
+				swatch.classList.toggle('selected', swatch === button);
+				swatch.setAttribute('aria-pressed', String(swatch === button));
+			});
+			document.getElementById('pen-tool').classList.add('active');
+			document.getElementById('pen-tool').setAttribute('aria-pressed', 'true');
+			document.getElementById('eraser-tool').classList.remove('active');
+			document.getElementById('eraser-tool').setAttribute('aria-pressed', 'false');
+			document.getElementById('fill-tool').classList.remove('active');
+			document.getElementById('fill-tool').setAttribute('aria-pressed', 'false');
+		}
+
+		function addColorSwatch(color) {
+			const existing = Array.from(swatches.querySelectorAll('.swatch')).find(swatch => swatch.dataset.color.toLowerCase() === color.toLowerCase());
+			if (existing) {
+				selectSwatch(existing);
+				return;
+			}
+			const button = document.createElement('button');
+			button.type = 'button';
+			button.className = 'swatch';
+			button.dataset.color = color;
+			button.style.setProperty('--swatch-color', color);
+			button.setAttribute('aria-label', 'Custom color ' + color);
+			button.setAttribute('aria-pressed', 'false');
+			button.title = 'Custom color ' + color;
+			button.addEventListener('click', () => selectSwatch(button));
+			swatches.append(button);
+			selectSwatch(button);
+			swatches.scrollLeft = swatches.scrollWidth;
+		}
+
+		document.querySelectorAll('.swatch').forEach(button => {
+			button.addEventListener('click', () => selectSwatch(button));
+		});
+
+		addColorButton.addEventListener('click', () => {
+			if (typeof customColorInput.showPicker === 'function') customColorInput.showPicker();
+			else customColorInput.click();
+		});
+
+		customColorInput.addEventListener('change', event => addColorSwatch(event.target.value));
+
+		undoButton.addEventListener('click', () => {
+			const previous = undoStack.pop();
+			if (!previous) return;
+			context.putImageData(previous.image, 0, 0);
+			hasDrawing = previous.hasDrawing;
+			hint.classList.toggle('hidden', hasDrawing);
+			canvasStatus.textContent = 'Last action undone';
+			resultNote.classList.remove('visible');
+			resetEvaluation();
+			undoButton.disabled = undoStack.length === 0;
+		});
+
+		document.getElementById('pen-tool').addEventListener('click', event => {
+			erasing = false;
+			fillMode = false;
+			event.currentTarget.classList.add('active');
+			event.currentTarget.setAttribute('aria-pressed', 'true');
+			document.getElementById('eraser-tool').classList.remove('active');
+			document.getElementById('eraser-tool').setAttribute('aria-pressed', 'false');
+			document.getElementById('fill-tool').classList.remove('active');
+			document.getElementById('fill-tool').setAttribute('aria-pressed', 'false');
+		});
+
+		document.getElementById('eraser-tool').addEventListener('click', event => {
+			erasing = true;
+			fillMode = false;
+			event.currentTarget.classList.add('active');
+			event.currentTarget.setAttribute('aria-pressed', 'true');
+			document.getElementById('pen-tool').classList.remove('active');
+			document.getElementById('pen-tool').setAttribute('aria-pressed', 'false');
+			document.getElementById('fill-tool').classList.remove('active');
+			document.getElementById('fill-tool').setAttribute('aria-pressed', 'false');
+		});
+
+		document.getElementById('fill-tool').addEventListener('click', event => {
+			fillMode = true;
+			erasing = false;
+			event.currentTarget.classList.add('active');
+			event.currentTarget.setAttribute('aria-pressed', 'true');
+			document.getElementById('pen-tool').classList.remove('active');
+			document.getElementById('pen-tool').setAttribute('aria-pressed', 'false');
+			document.getElementById('eraser-tool').classList.remove('active');
+			document.getElementById('eraser-tool').setAttribute('aria-pressed', 'false');
+		});
+
+		document.getElementById('brush-size').addEventListener('input', event => {
+			brushSize = Number(event.target.value);
+			document.getElementById('size-value').textContent = brushSize;
+		});
+
+		document.getElementById('clear-button').addEventListener('click', () => {
+			if (!hasDrawing) return;
+			saveUndoState();
+			context.fillStyle = '#fffefa';
+			context.fillRect(0, 0, canvas.width, canvas.height);
+			hasDrawing = false;
+			hint.classList.remove('hidden');
+			canvasStatus.textContent = 'The page is all yours';
+			resultNote.classList.remove('visible');
+			resetEvaluation();
+		});
+
+		imageUpload.addEventListener('change', event => {
+			const file = event.target.files && event.target.files[0];
+			if (!file) return;
+			if (!file.type.startsWith('image/')) {
+				canvasStatus.textContent = 'Please choose an image file';
+				imageUpload.value = '';
+				return;
+			}
+			const image = new Image();
+			image.onload = () => {
+				saveUndoState();
+				context.fillStyle = '#fffefa';
+				context.fillRect(0, 0, canvas.width, canvas.height);
+				const scale = Math.min(canvas.width / image.width, canvas.height / image.height);
+				const width = image.width * scale;
+				const height = image.height * scale;
+				context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
+				setDrawingState('Uploaded: ' + file.name);
+				imageUpload.value = '';
+			};
+			image.onerror = () => { canvasStatus.textContent = 'That image could not be opened'; };
+			image.src = URL.createObjectURL(file);
+		});
+
+		function evaluateDrawing() {
+			const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+			const step = 4;
+			const cols = 32;
+			const rows = 18;
+			const occupied = new Set();
+			const colorBuckets = new Set();
+			let marks = 0;
+			let sumX = 0;
+			let sumY = 0;
+			let position = 0;
+			for (let y = 0; y < canvas.height; y += step) {
+				for (let x = 0; x < canvas.width; x += step) {
+					const index = (y * canvas.width + x) * 4;
+					const red = data[index];
+					const green = data[index + 1];
+					const blue = data[index + 2];
+					const ink = Math.min(red, green, blue) < 225 || Math.max(red, green, blue) - Math.min(red, green, blue) > 30;
+					if (!ink) continue;
+					marks++;
+					sumX += x;
+					sumY += y;
+					occupied.add(Math.floor(y / (canvas.height / rows)) * cols + Math.floor(x / (canvas.width / cols)));
+					if (position++ % 2 === 0) {
+						const maximum = Math.max(red, green, blue);
+						const minimum = Math.min(red, green, blue);
+						const saturation = maximum === 0 ? 0 : (maximum - minimum) / maximum;
+						if (saturation > .22) {
+							let hue;
+							if (maximum === red) hue = ((green - blue) / (maximum - minimum) + 6) % 6;
+							else if (maximum === green) hue = (blue - red) / (maximum - minimum) + 2;
+							else hue = (red - green) / (maximum - minimum) + 4;
+							colorBuckets.add(Math.round(hue * 60 / 45));
+						}
+					}
+				}
+			}
+
+			const coverage = marks / ((canvas.width / step) * (canvas.height / step));
+			const coverageScore = Math.min(100, Math.round(coverage * 850));
+			const colorScore = Math.min(100, Math.round(colorBuckets.size / 5 * 100));
+			const detailScore = Math.min(100, Math.round(Math.log2(occupied.size + 1) * 15));
+			let compositionScore = 0;
+			if (marks > 0) {
+				const centerX = sumX / marks / canvas.width;
+				const centerY = sumY / marks / canvas.height;
+				const distance = Math.sqrt(Math.pow(centerX - .5, 2) + Math.pow(centerY - .5, 2));
+				compositionScore = Math.max(15, Math.round((1 - distance / .71) * 100));
+			}
+			const total = Math.round(coverageScore * .3 + colorScore * .25 + detailScore * .25 + compositionScore * .2);
+			return { total, coverageScore, colorScore, detailScore, compositionScore, marks };
+		}
+
+		document.getElementById('submit-button').addEventListener('click', () => {
+			const result = evaluateDrawing();
+			if (!result.marks) {
+				canvasStatus.textContent = 'Add a few marks first, or upload your drawing';
+				resultNote.innerHTML = '<strong>Your canvas is still blank.</strong> Sketch something or upload an image, then give it another go.';
+				resultNote.classList.add('visible');
+				return;
+			}
+			scoreNumber.textContent = result.total;
+			scoreCaption.textContent = result.total >= 80 ? 'A lovely little world. Look at all that personality.' : result.total >= 55 ? 'A sweet start. There is lots to like in this little world.' : 'Every little world starts somewhere. Add a few colors or details and try again.';
+			document.querySelector('.live-tag').textContent = 'Just evaluated';
+			const scores = {
+				coverage: result.coverageScore,
+				color: result.colorScore,
+				detail: result.detailScore,
+				composition: result.compositionScore
+			};
+			Object.entries(scores).forEach(([name, value]) => {
+				document.getElementById(name + '-value').textContent = value + ' / 100';
+				requestAnimationFrame(() => { document.getElementById(name + '-fill').style.width = value + '%'; });
+			});
+			canvasStatus.textContent = 'Scored just now';
+			resultNote.innerHTML = '<strong>Your drawing is in!</strong> This prototype scores visible coverage, color variety, mark density, and balance. It does not yet recognize what you drew.';
+			resultNote.classList.add('visible');
+		});
+	</script>
+</body>
+</html>
